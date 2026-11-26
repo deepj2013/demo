@@ -1,0 +1,46 @@
+# Auto-deploy Natraj Ventures to Hostinger on every push to main
+# (only when natrajventure/ files change)
+name: Deploy Natraj Ventures (Hostinger)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'natrajventure/**'
+      - '.github/workflows/deploy-natrajventure.yml'
+  workflow_dispatch: # allows manual "Run workflow" in GitHub Actions
+
+concurrency:
+  group: deploy-natrajventure
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Deploy natrajventure/ → Hostinger via FTP
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.HOSTINGER_FTP_HOST }}
+          username: ${{ secrets.HOSTINGER_FTP_USER }}
+          password: ${{ secrets.HOSTINGER_FTP_PASSWORD }}
+          # Local folder in this monorepo
+          local-dir: ./natrajventure/
+          # Remote path under your FTP home (see DEPLOY.md)
+          # Example: ./public_html/  OR  ./domains/natrajventure.com/public_html/
+          server-dir: ${{ secrets.HOSTINGER_FTP_SERVER_DIR }}
+          protocol: ftp
+          timeout: 600000
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/node_modules/**
+            **/_preview/**
+            **/_client-reference/**
+            **/.DS_Store
+            **/WhatsApp Image*
+            **/*.md
+            **/DEPLOY.md
